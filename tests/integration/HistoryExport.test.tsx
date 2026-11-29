@@ -38,6 +38,21 @@ afterEach(() => {
 });
 
 describe('<HistoryExport>', () => {
+  it('copies retained exited context without needing saved selection metadata', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    clipboard(writeText);
+    const { source: _source, ...retained } = input;
+    const { getByRole } = render(<HistoryExport input={{ ...retained, snapshot: 'exited' }} />);
+    fireEvent.click(getByRole('button', { name: 'Copy context' }));
+    await waitFor(() => expect(getByRole('status')).toBeTruthy());
+    expect(writeText.mock.calls[0][0]).toContain('## Retained transcript');
+    expect(writeText.mock.calls[0][0]).toContain('Unsent draft text is not included.');
+    expect(writeText.mock.calls[0][0]).toContain('Fix the parser');
+    expect(writeText.mock.calls[0][0]).toContain('Check boundaries');
+    expect(writeText.mock.calls[0][0]).not.toContain('## Saved selection');
+    expect(getByRole('button', { name: 'Export' })).toBeEnabled();
+  });
+
   it('copies the same complete Markdown handoff as Export and allows copying again', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const exportedAt = new Date('2026-11-12T01:02:03Z');

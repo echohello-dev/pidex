@@ -53,6 +53,8 @@ Pi requests carry IDs and have 30-second timeouts. Stdout is split on newline on
 
 Closing a session terminates its process. Window closure and app shutdown dispose of all active processes. Process exits are reported to the renderer. An exited transcript keeps its unsent draft and offers a read-only preview of its exact saved archive before explicit resume or fork. Recovery refreshes archive metadata and reports missing history without choosing another conversation. The UI remains available, but automatic process restart is not implemented.
 
+Exited tabs can copy or export their retained entries through the same Markdown controls as history, without reading an archive or starting a runtime. These exports identify themselves as potentially incomplete window snapshots, omit unsent drafts, and offer context recovery without asserting a resumable archive selection.
+
 ## IPC
 
 The authoritative channel definitions are in `src/preload/index.ts`. Important groups are:

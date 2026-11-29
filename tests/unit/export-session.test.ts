@@ -25,6 +25,32 @@ const source = {
 };
 
 describe('sessionExportMarkdown', () => {
+  it('exports retained exited context without promising archive continuation', () => {
+    const markdown = sessionExportMarkdown({
+      title: 'Interrupted build', cwd: '/repo/app', model: 'test-model', exportedAt,
+      snapshot: 'exited',
+      entries: [
+        { key: 'u', kind: 'user', text: 'Build the parser' },
+        { key: 'a', kind: 'assistant', text: 'Checking it', thinking: 'Inspect the logs', streaming: false },
+        { ...bashDone, interrupted: true, output: 'Building...' },
+      ],
+    });
+    expect(markdown).toContain('## Retained transcript');
+    expect(markdown).toContain('It ran in `/repo/app`.');
+    expect(markdown).toContain('It used `test-model`.');
+    expect(markdown).toContain('may be incomplete and has not been checked against a saved archive');
+    expect(markdown).toContain('Unsent draft text is not included.');
+    expect(markdown).toContain('Review tool output and current workspace changes');
+    expect(markdown).toContain('Use this snapshot as context in a new session.');
+    expect(markdown).toContain('does not establish a resumable selection');
+    expect(markdown).toContain('Build the parser');
+    expect(markdown).toContain('Inspect the logs');
+    expect(markdown).toContain('## bash / npm test (Interrupted)');
+    expect(markdown).toContain('Building...');
+    expect(markdown).not.toContain('## Saved selection');
+    expect(markdown).not.toContain('and choose Resume');
+  });
+
   it('identifies the exact saved archive tip and explains that the snapshot can advance', () => {
     const markdown = sessionExportMarkdown({
       title: 'Parser', cwd: '/repo', model: '', exportedAt, source,

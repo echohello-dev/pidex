@@ -2,6 +2,7 @@ import { WorkspaceNavigation } from './components/WorkspaceNavigation';
 import { SessionTree, EntryTree } from './components/SessionTree';
 import { HistorySummary } from './components/HistorySummary';
 import { HistoryExport } from './components/HistoryExport';
+import type { SessionExportInput } from './export-session';
 import { HistoryHandoff } from './components/HistoryHandoff';
 import { WorkspaceStatus } from './components/WorkspaceStatus';
 import { SessionStartChoice } from './components/SessionStartChoice';
@@ -111,7 +112,7 @@ function App() {
   const branch = details.branch || ws?.branch || 'local';
   const context = `${ws?.name ?? 'pidex'} / ${branch} / ${view === 'history' ? `${sessions.length} sessions` : view === 'changes' ? `${details.changes.length} changes` : view === 'settings' ? 'workspace defaults' : 'local workspace'}`;
   const live = b.tabs;
-  const historyExport = preview?.loaded && !b.previewLoading &&
+  const historyExport: Omit<SessionExportInput, 'exportedAt'> | null = preview?.loaded && !b.previewLoading &&
     (preview.ready || preview.entries.length > 0)
     ? {
         title: preview.info.title,
@@ -127,6 +128,16 @@ function App() {
         },
       }
     : null;
+  const exitedExport: Omit<SessionExportInput, 'exportedAt'> | null =
+    active?.exited && active.entries.length > 0
+      ? {
+          title: active.title,
+          cwd: active.cwd,
+          model: active.model,
+          entries: active.entries,
+          snapshot: 'exited',
+        }
+      : null;
 
   return (
     <div
@@ -334,10 +345,12 @@ function App() {
                   <BracketButton onClick={() => setResetSettings((v) => v + 1)}>
                     Restore defaults
                   </BracketButton>
-                ) : view === 'history' ? (
+                ) : view === 'history' || (view === 'session' && active?.exited) ? (
                   <HistoryExport
-                    key={`${preview?.info.file}:${preview?.entryId}:${!!historyExport}`}
-                    input={historyExport}
+                    key={view === 'history'
+                      ? `${preview?.info.file}:${preview?.entryId}:${!!historyExport}`
+                      : `exited:${active?.runtimeId}`}
+                    input={view === 'history' ? historyExport : exitedExport}
                   />
                 ) : (
                   <BracketButton
@@ -481,8 +494,9 @@ function App() {
                         <section className="wb-exited-recovery" aria-label="Session recovery">
                           <p className="wb-meta">
                             {active.file
-                              ? 'Pi exited. Preview saved history to resume or fork. This tab keeps your transcript and unsent draft.'
-                              : 'Pi exited without providing a saved archive. Your transcript and unsent draft remain in this tab.'}
+                              ? 'Pi exited. Preview saved history to resume or fork.'
+                              : 'Pi exited without providing a saved archive.'}
+                            {' '}Copy context or Export saves this transcript. Your unsent draft stays here.
                           </p>
                           {active.file && (
                             <BracketButton

@@ -51,7 +51,9 @@ export function HistoryExport({
           disabled={!input || copying}
           onClick={() => void copy()}
           aria-label="Copy context"
-          title="Copy the selected history as Markdown, including thinking and tool input/output"
+          title={input?.snapshot === 'exited'
+            ? 'Copy the retained transcript as Markdown, including thinking and tool input/output, without the unsent draft'
+            : 'Copy the selected history as Markdown, including thinking and tool input/output'}
         >
           {copying ? 'Copying…' : 'Copy context'}
         </BracketButton>
