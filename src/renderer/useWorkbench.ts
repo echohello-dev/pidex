@@ -1,7 +1,7 @@
 import type { SessionTree } from '../main/session-tree';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyEvent, entriesFromMessages, type Entry } from './timeline';
-import { sessionExportMarkdown } from './export-session';
+import { sessionExportMarkdown, type SessionExportInput } from './export-session';
 import type {
   Defaults,
   ModelInfo,
@@ -595,30 +595,38 @@ export function useWorkbench() {
 
   const prepareHandoff = (rootId: string) => {
     const destination = workspaces.find((root) => root.dirName === rootId);
+    let input: Omit<SessionExportInput, 'exportedAt'>;
+    if (view === 'session' && active?.exited && active.entries.length) {
+      input = {
+        title: active.title, cwd: active.cwd, model: active.model,
+        entries: active.entries, snapshot: 'exited',
+      };
+    } else if (view === 'history' && preview?.loaded && !previewLoading && preview.entries.length) {
+      input = {
+        title: preview.info.title,
+        cwd: preview.info.cwd,
+        model: preview.info.model,
+        entries: preview.entries,
+        source: {
+          sessionId: preview.info.id,
+          archivePath: preview.info.file,
+          entryId: preview.entryId ?? null,
+          archiveTipId: preview.tree?.leafId ?? null,
+          canContinue: !!preview.tree?.canContinue,
+        },
+      };
+    } else return;
     if (
-      view !== 'history' ||
-      !preview?.loaded ||
-      previewLoading ||
-      !preview.entries.length ||
+      busy || opening.current ||
       !destination ||
       destination.availability !== 'available' ||
       destination.dirName === selected ||
-      destination.cwd === preview.info.cwd
+      destination.cwd === input.cwd
     )
       return;
     const context = sessionExportMarkdown({
-      title: preview.info.title,
-      cwd: preview.info.cwd,
-      model: preview.info.model,
-      entries: preview.entries,
+      ...input,
       exportedAt: new Date(),
-      source: {
-        sessionId: preview.info.id,
-        archivePath: preview.info.file,
-        entryId: preview.entryId ?? null,
-        archiveTipId: preview.tree?.leafId ?? null,
-        canContinue: !!preview.tree?.canContinue,
-      },
     });
     const key = `new:${destination.cwd}`;
     setDrafts((prev) => ({

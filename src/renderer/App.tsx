@@ -507,6 +507,15 @@ function App() {
                               Preview saved session
                             </BracketButton>
                           )}
+                          {exitedExport && (
+                            <HistoryHandoff
+                              key={active.runtimeId}
+                              roots={b.workspaces}
+                              sourceRootId={b.selected}
+                              onPrepare={b.prepareHandoff}
+                              snapshot
+                            />
+                          )}
                         </section>
                       )}
                       {composer(

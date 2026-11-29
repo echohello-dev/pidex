@@ -81,6 +81,8 @@ Open sessions shows **Unread activity** when a turn finishes or Pi exits while i
 
 Exited tabs offer **Copy context** and **Export** for the transcript retained in this window, even when the saved archive is missing or was never supplied. The Markdown snapshot includes messages, thinking and tool input/output, with a reminder that it may be incomplete and has not been checked against saved history. Your unsent draft stays separate. Use the snapshot as context in a new session, or **Preview saved session** to validate history before resuming or forking.
 
+Use **Continue in another root** on an exited tab to prepare that snapshot in an available root's new-session composer. Existing destination text is kept, and the source's unsent draft stays in its tab. Review and send explicitly to start a separate session.
+
 Existing `workspaces.json` and `session-defaults.json` records migrate to `workspace-registry.json` in Electron userData. Original files and `.bak` copies remain intact. Workspace groups and selection persist; live processes and drafts do not restart after app quit. A package folder shares its Git worktree's index: pidex refuses its commit when staged changes exist outside that folder. Open the repository top level to review the whole index.
 
 Active sessions and history use a virtualized transcript. A local development benchmark with 4,500 mixed entries opened in about 1.4 seconds, down from 8.3 seconds, and mounted fewer than 100 transcript DOM nodes instead of 39,000. Timings vary by machine and load; see [ADR 0011](docs/adr/0011-virtualized-transcript.md) for the method and limits.

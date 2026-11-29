@@ -6,10 +6,12 @@ export function HistoryHandoff({
   roots,
   sourceRootId,
   onPrepare,
+  snapshot = false,
 }: {
   roots: WorkspaceInfo[];
   sourceRootId: string;
   onPrepare: (rootId: string) => void;
+  snapshot?: boolean;
 }) {
   const [rootId, setRootId] = useState('');
   const destinations = roots.filter((root) => root.dirName !== sourceRootId);
@@ -26,7 +28,10 @@ export function HistoryHandoff({
         }}
       >
         <p>
-          Add the selected history to a new-session draft in another root.
+          {snapshot
+            ? 'Add this retained transcript to a new-session draft in another root. This window snapshot may be incomplete.'
+            : 'Add the selected history to a new-session draft in another root.'}
+          {' '}
           Existing draft text is kept. Review it before sending.
         </p>
         <p className="wb-meta">

@@ -227,6 +227,55 @@ describe('background session activity in Electron', () => {
     expect(errors).toEqual([]);
   });
 
+  it('prepares an exited snapshot in another root without launching Pi, even with a missing archive', async () => {
+    await resize(1280, 840);
+    await page.getByRole('button', { name: 'Dismiss error' }).click();
+    await page.getByLabel('Workspace group').selectOption({ label: 'web' });
+    await page.getByLabel('Message pi').fill('Keep the destination task');
+    await session().filter({ hasText: 'Exited' }).click();
+    const runtime = (await prompts())[0];
+    const archive = await fs.readFile(runtime.sessionFile, 'utf8');
+    await fs.unlink(runtime.sessionFile);
+    const before = await sessionRecords();
+    try {
+      await page.locator('.wb-exited-recovery .wb-history-handoff summary').click();
+      await page.getByLabel('Destination root').selectOption({ label: `web / ${path.join(fixture, 'web')}` });
+      const form = page.getByRole('form', { name: 'Prepare context handoff' });
+      expect(await form.textContent()).toContain('This window snapshot may be incomplete.');
+      await capture('exited-session-handoff.png');
+      await resize(900, 600);
+      const prepare = page.getByRole('button', { name: 'Prepare draft', exact: true });
+      await prepare.scrollIntoViewIfNeeded();
+      const bounds = await prepare.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(600);
+      expect((await page.locator('.wb-transcript').boundingBox())!.height).toBeGreaterThan(60);
+      await capture('exited-session-handoff-minimum.png');
+      await prepare.focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('heading', { name: 'Start a session', exact: true }).waitFor();
+      const prepared = await page.getByLabel('Message pi').inputValue();
+      expect(prepared).toMatch(/^Keep the destination task\n\n---\n\n/);
+      expect(prepared).toContain('## Retained transcript');
+      expect(prepared).toContain(task);
+      expect(prepared).not.toContain('Keep my unsent recovery draft');
+      expect(prepared).not.toContain('## Saved selection');
+      expect(await page.getByLabel('Workspace group').locator('option:checked').textContent()).toBe('web');
+      expect(await sessionRecords()).toEqual(before);
+      expect(await fs.stat(runtime.sessionFile).catch(() => null)).toBeNull();
+      await resize(1280, 840);
+      await capture('exited-session-prepared-draft.png');
+      await session().filter({ hasText: 'Exited' }).click();
+      expect(await page.getByLabel('Message pi').inputValue()).toBe('Keep my unsent recovery draft');
+      expect(await page.getByLabel('Message pi').isDisabled()).toBe(true);
+      expect(await sessionRecords()).toEqual(before);
+    } finally {
+      await fs.writeFile(runtime.sessionFile, archive);
+    }
+    expect(errors).toEqual([]);
+  });
+
   it('resumes the exact exited archive only after explicit continuation', async () => {
     await session().filter({ hasText: 'Exited' }).click();
     await resize(1280, 840);

@@ -156,6 +156,62 @@ describe('exited session recovery', () => {
     expect(result.current.view).toBe('session');
     expect(fixture.sessionTree).not.toHaveBeenCalled();
   });
+
+  it('prepares an exited snapshot without an archive and preserves both roots drafts', async () => {
+    const { result, fixture } = await exitedFixture('');
+    act(() => result.current.selectWorkspace(catalog.roots[1]));
+    act(() => result.current.onDraft('Existing destination task'));
+    act(() => result.current.activateTab(result.current.tabs[0]));
+    fixture.sessions.mockClear();
+    act(() => result.current.prepareHandoff('web'));
+    expect(result.current.view).toBe('new');
+    expect(result.current.ws?.cwd).toBe('/code/web');
+    expect(result.current.active).toBeNull();
+    expect(result.current.draft).toMatch(/^Existing destination task\n\n---\n\n/);
+    expect(result.current.draft).toContain('## Retained transcript');
+    expect(result.current.draft).toContain('It ran in `/code/api`.');
+    expect(result.current.draft).toContain('Original task');
+    expect(result.current.draft).not.toContain('Keep this unsent follow-up');
+    expect(result.current.draft).not.toContain('## Saved selection');
+    expect(fixture.sessionTree).not.toHaveBeenCalled();
+    expect(fixture.previewSession).not.toHaveBeenCalled();
+    expect(fixture.openSession).toHaveBeenCalledOnce();
+    expect(fixture.sendPrompt).toHaveBeenCalledOnce();
+    const prepared = result.current.draft;
+    act(() => result.current.activateTab(result.current.tabs[0]));
+    expect(result.current.draft).toBe('Keep this unsent follow-up');
+    act(() => result.current.selectWorkspace(catalog.roots[1]));
+    expect(result.current.draft).toBe(prepared);
+  });
+
+  it('rejects unavailable or same-root exited handoffs and live or empty transcripts', async () => {
+    const { result, fixture } = await exitedFixture();
+    fixture.workspaceCatalog.mockResolvedValue({
+      ...catalog,
+      roots: [catalog.roots[0], { ...catalog.roots[1], availability: 'missing' }],
+    });
+    await act(async () => { await result.current.refresh(); });
+    for (const root of ['api', 'web', 'unknown']) {
+      act(() => result.current.prepareHandoff(root));
+      expect(result.current.view).toBe('session');
+      expect(result.current.draft).toBe('Keep this unsent follow-up');
+    }
+    fixture.workspaceCatalog.mockResolvedValue(catalog);
+    await act(async () => { await result.current.refresh(); });
+    fixture.openSession.mockResolvedValue({ sessionId: 'empty-runtime', state: {} });
+    fixture.sendPrompt.mockRejectedValueOnce(new Error('Prompt refused'));
+    act(() => result.current.navigate('new'));
+    await act(async () => { await result.current.send('Refused task'); });
+    act(() => result.current.prepareHandoff('web'));
+    expect(result.current.view).toBe('session');
+    expect(result.current.active?.exited).toBe(false);
+    act(() => fixture.onSessionExit.mock.calls[0][0]({ sessionId: 'empty-runtime' }));
+    expect(result.current.active?.entries).toEqual([]);
+    act(() => result.current.prepareHandoff('web'));
+    expect(result.current.ws?.cwd).toBe('/code/api');
+    expect(fixture.sessionTree).not.toHaveBeenCalled();
+    expect(fixture.previewSession).not.toHaveBeenCalled();
+  });
 });
 
 describe('unread session activity', () => {

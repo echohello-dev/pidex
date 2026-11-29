@@ -712,6 +712,9 @@ html[data-reduced-motion='true'] .wb-shell *::after {
   flex: 1 1 220px;
   margin: 0;
 }
+.wb-exited-recovery .wb-history-handoff {
+  flex: 1 1 100%;
+}
 .wb-transcript {
   display: flex;
   flex: 1;
@@ -1986,6 +1989,26 @@ html[data-reduced-motion='true'] .wb-shell *::after {
 }
 
 @media (max-height: 700px) {
+  .wb-conversation:has(.wb-exited-recovery) {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .wb-exited-recovery {
+    max-height: 24vh;
+    overflow-y: auto;
+  }
+  .wb-exited-recovery .wb-history-summary-body {
+    max-height: none;
+    overflow: visible;
+  }
+  .wb-conversation:has(.wb-exited-recovery) .wb-composer {
+    padding: 12px;
+    min-height: 128px;
+  }
+  .wb-conversation:has(.wb-exited-recovery) .wb-composer textarea {
+    height: 40px;
+    min-height: 40px;
+  }
   .wb-history-conversation {
     padding-top: 12px;
     padding-bottom: 12px;
