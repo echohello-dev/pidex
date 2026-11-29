@@ -7,6 +7,7 @@ export type SessionExportInput = {
   model: string;
   exportedAt: Date;
   entries: Entry[];
+  snapshot?: 'exited';
   source?: {
     sessionId: string;
     archivePath: string;
@@ -59,13 +60,19 @@ function toolHeading(entry: Extract<Entry, { kind: 'tool' }>): string {
   return `## ${entry.tool}${summary} (${toolStatus(entry)})`;
 }
 
-function handoffSection(cwd: string, source: SessionExportInput['source']): string {
+function handoffSection(
+  cwd: string,
+  source: SessionExportInput['source'],
+  snapshot: SessionExportInput['snapshot'],
+): string {
   const folder = cwd.trim();
   const sameFolder = folder
     ? `Same folder (\`${folder}\`): open that root in Pidex, go to Sessions, select this session, and choose Resume. Choose Resume in new fork when continuing from an earlier entry.`
     : 'Same folder: open the original root in Pidex, go to Sessions, select this session, and choose Resume. Choose Resume in new fork when continuing from an earlier entry.';
   let continuation = sameFolder;
-  if (source) {
+  if (snapshot === 'exited') {
+    continuation = 'Use this snapshot as context in a new session. To resume saved history, first preview and validate the original archive in Pidex; this snapshot does not establish a resumable selection.';
+  } else if (source) {
     if (!source.canContinue || !source.entryId) {
       continuation = 'This history was readable, but Pidex could not validate it for continuation. Use this file as context in a new session, or repair the original archive in Pi before trying to resume.';
     } else {
@@ -108,10 +115,16 @@ export function sessionExportMarkdown(input: SessionExportInput): string {
   ];
   if (input.cwd.trim()) parts.push(`It ran in \`${input.cwd.trim()}\`.`);
   if (input.model.trim()) parts.push(`It used \`${input.model.trim()}\`.`);
+  if (input.snapshot === 'exited') {
+    parts.push(
+      '## Retained transcript',
+      'This snapshot contains the transcript retained in the app window after Pi exited. It may be incomplete and has not been checked against a saved archive. Unsent draft text is not included. Review tool output and current workspace changes before retrying unfinished work.',
+    );
+  }
   if (input.source) parts.push(sourceSection(input.source));
   if (input.entries.length > 0) {
     parts.push(summarySection(input.entries));
-    parts.push(handoffSection(input.cwd, input.source));
+    parts.push(handoffSection(input.cwd, input.source, input.snapshot));
   }
   if (input.entries.length === 0) {
     parts.push('No messages in this selection.');

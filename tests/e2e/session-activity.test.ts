@@ -180,6 +180,46 @@ describe('background session activity in Electron', () => {
       expect(await page.locator('.wb-transcript').textContent()).not.toContain('Unrelated saved task');
       expect(await prompts()).toHaveLength(1);
       await capture('exited-session-missing-archive.png');
+      const before = await sessionRecords();
+      await page.getByRole('button', { name: 'Copy context', exact: true }).click();
+      await page.getByRole('status').getByText('Context copied.', { exact: false }).waitFor();
+      const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+      expect(copied).toContain('## Retained transcript');
+      expect(copied).toContain('has not been checked against a saved archive');
+      expect(copied).toContain('Unsent draft text is not included.');
+      expect(copied).toContain(task);
+      expect(copied).not.toContain('Keep my unsent recovery draft');
+      expect(copied).not.toContain('Unrelated saved task');
+      expect(copied).not.toContain('## Saved selection');
+      expect(copied).not.toContain('and choose Resume');
+      const exportedPath = path.join(fixture, 'retained-context.md');
+      await app.evaluate(({ BrowserWindow }, destination) => {
+        BrowserWindow.getAllWindows()[0].webContents.session.once('will-download', (_event, item) => {
+          item.setSavePath(destination);
+        });
+      }, exportedPath);
+      await page.getByRole('button', { name: 'Export', exact: true }).click();
+      await expect.poll(async () => fs.readFile(exportedPath, 'utf8').catch(() => '')).toContain('## Retained transcript');
+      const exported = await fs.readFile(exportedPath, 'utf8');
+      expect(exported.replace(/^Exported from pidex at .*$/m, '')).toBe(copied.replace(/^Exported from pidex at .*$/m, ''));
+      await capture('exited-session-exported-context.png');
+      await resize(900, 600);
+      for (const name of ['Copy context', 'Export']) {
+        const button = page.getByRole('button', { name, exact: true });
+        expect(await button.isEnabled()).toBe(true);
+        const bounds = await button.boundingBox();
+        expect(bounds).not.toBeNull();
+        expect(bounds!.x).toBeGreaterThanOrEqual(0);
+        expect(bounds!.y).toBeGreaterThanOrEqual(0);
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(900);
+        expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(600);
+      }
+      expect((await page.locator('.wb-transcript').boundingBox())!.height).toBeGreaterThan(60);
+      expect(await page.getByLabel('Message pi').inputValue()).toBe('Keep my unsent recovery draft');
+      expect(await sessionRecords()).toEqual(before);
+      expect(await fs.readFile(unrelated, 'utf8')).toBe(original.replaceAll(task, 'Unrelated saved task'));
+      expect(await fs.stat(runtime.sessionFile).catch(() => null)).toBeNull();
+      await capture('exited-session-exported-context-minimum.png');
     } finally {
       await fs.writeFile(runtime.sessionFile, original);
       await fs.unlink(unrelated);
