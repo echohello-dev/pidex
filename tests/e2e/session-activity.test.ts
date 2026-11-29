@@ -27,10 +27,13 @@ async function capture(name: string) {
     await page.screenshot({ scale: 'css', path: path.join(ROOT, directory, name) });
   }
 }
-async function prompts() {
+async function sessionRecords() {
   const text = await fs.readFile(rpcLog, 'utf8');
   return text.split('\n').filter(Boolean).map((line) => JSON.parse(line))
-    .filter((record) => record.type === 'prompt');
+    .filter((record) => record.type !== 'get_available_models');
+}
+async function prompts() {
+  return (await sessionRecords()).filter((record) => record.type === 'prompt');
 }
 
 describe('background session activity in Electron', () => {
@@ -126,8 +129,10 @@ describe('background session activity in Electron', () => {
   });
 
   it('previews the exited archive at native desktop and minimum sizes without relaunching Pi', async () => {
+    await session().filter({ hasText: 'Exited' }).click();
     const runtime = (await prompts())[0];
     const original = await fs.readFile(runtime.sessionFile, 'utf8');
+    const before = await sessionRecords();
     const preview = page.getByRole('button', { name: 'Preview saved session', exact: true });
     await preview.waitFor();
     await capture('exited-session-recovery.png');
@@ -150,8 +155,7 @@ describe('background session activity in Electron', () => {
     expect(await page.getByLabel('Message pi').inputValue()).toBe('');
     expect(await fs.readFile(runtime.sessionFile, 'utf8')).toBe(original);
     expect(await prompts()).toHaveLength(1);
-    const records = (await fs.readFile(rpcLog, 'utf8')).split('\n').filter(Boolean).map((line) => JSON.parse(line));
-    expect(new Set(records.map((record) => record.runtimePid)).size).toBe(1);
+    expect(await sessionRecords()).toEqual(before);
     await capture('exited-session-saved-preview-minimum.png');
     await session().click();
     await page.getByRole('region', { name: 'Session recovery' }).waitFor();
@@ -161,6 +165,8 @@ describe('background session activity in Electron', () => {
   });
 
   it('reports a missing exited archive without previewing unrelated saved history', async () => {
+    await session().filter({ hasText: 'Exited' }).click();
+    await resize(1280, 840);
     const runtime = (await prompts())[0];
     const original = await fs.readFile(runtime.sessionFile, 'utf8');
     const unrelated = path.join(path.dirname(runtime.sessionFile), 'unrelated.jsonl');
@@ -182,6 +188,8 @@ describe('background session activity in Electron', () => {
   });
 
   it('resumes the exact exited archive only after explicit continuation', async () => {
+    await session().filter({ hasText: 'Exited' }).click();
+    await resize(1280, 840);
     const runtime = (await prompts())[0];
     await page.getByRole('button', { name: 'Preview saved session', exact: true }).click();
     await page.getByRole('button', { name: 'Resume', exact: true }).waitFor();
