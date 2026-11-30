@@ -19,9 +19,10 @@ describe('exited tab context export', () => {
       dirName: 'api', cwd: '/code/api', name: 'api', branch: 'main',
       sessionCount: 0, lastActive: '', availability: 'available' as const,
     };
+    const destination = { ...root, dirName: 'web', cwd: '/code/web', name: 'web' };
     const api = {
       workspaceCatalog: vi.fn().mockResolvedValue({
-        roots: [root], groups: [{ id: 'group', name: 'API', rootIds: ['api'] }],
+        roots: [root, destination], groups: [{ id: 'group', name: 'API', rootIds: ['api', 'web'] }],
         selected: { groupId: 'group', rootId: 'api' },
       }),
       sessions: vi.fn().mockResolvedValue([]),
@@ -34,6 +35,7 @@ describe('exited tab context export', () => {
       onSessionEvent: vi.fn<PidexApi['onSessionEvent']>(() => () => {}),
       onSessionExit: vi.fn<PidexApi['onSessionExit']>(() => () => {}),
       sessionTree: vi.fn(), previewSession: vi.fn(),
+      selectWorkspace: vi.fn().mockResolvedValue(undefined),
     } satisfies Partial<PidexApi>;
     vi.stubGlobal('pidex', api);
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -56,6 +58,20 @@ describe('exited tab context export', () => {
     expect(copied).not.toContain('Private unsent follow-up');
     expect(composer).toHaveValue('Private unsent follow-up');
     expect(composer).toBeDisabled();
+    expect(api.openSession).toHaveBeenCalledOnce();
+    expect(api.sendPrompt).toHaveBeenCalledOnce();
+    expect(api.sessionTree).not.toHaveBeenCalled();
+    expect(api.previewSession).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Continue in another root'));
+    expect(screen.getByRole('form', { name: 'Prepare context handoff' }))
+      .toHaveTextContent('This window snapshot may be incomplete.');
+    fireEvent.change(screen.getByLabelText('Destination root'), { target: { value: 'web' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare draft' }));
+    await screen.findByRole('heading', { name: 'Start a session' });
+    const prepared = (screen.getByRole('textbox', { name: 'Message pi' }) as HTMLTextAreaElement).value;
+    expect(prepared).toContain('## Retained transcript');
+    expect(prepared).toContain('Recover my parser work');
+    expect(prepared).not.toContain('Private unsent follow-up');
     expect(api.openSession).toHaveBeenCalledOnce();
     expect(api.sendPrompt).toHaveBeenCalledOnce();
     expect(api.sessionTree).not.toHaveBeenCalled();
