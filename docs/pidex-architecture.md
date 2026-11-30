@@ -55,6 +55,8 @@ Closing a session terminates its process. Window closure and app shutdown dispos
 
 Exited tabs can copy or export their retained entries through the same Markdown controls as history, without reading an archive or starting a runtime. These exports identify themselves as potentially incomplete window snapshots, omit unsent drafts, and offer context recovery without asserting a resumable archive selection.
 
+The exited-tab handoff prepares that same snapshot in another available root's new-session draft. It preserves destination text and the source's unsent draft, and requires an explicit send to start a separate session. Preparation does not load or validate an archive.
+
 ## IPC
 
 The authoritative channel definitions are in `src/preload/index.ts`. Important groups are:

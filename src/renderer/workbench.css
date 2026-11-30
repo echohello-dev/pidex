@@ -700,7 +700,7 @@ html[data-reduced-motion='true'] .wb-shell *::after {
 }
 .wb-exited-recovery {
   display: flex;
-  align-items: center;
+  align-items: safe center;
   flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
@@ -711,6 +711,9 @@ html[data-reduced-motion='true'] .wb-shell *::after {
 .wb-exited-recovery p {
   flex: 1 1 220px;
   margin: 0;
+}
+.wb-exited-recovery .wb-history-handoff {
+  flex: 1 1 100%;
 }
 .wb-transcript {
   display: flex;
@@ -1986,6 +1989,24 @@ html[data-reduced-motion='true'] .wb-shell *::after {
 }
 
 @media (max-height: 700px) {
+  .wb-conversation {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    gap: 8px;
+  }
+  .wb-conversation .wb-composer {
+    padding: 12px;
+    min-height: 128px;
+  }
+  .wb-conversation .wb-composer textarea {
+    height: 40px;
+    min-height: 40px;
+  }
+  /* Keep the transcript readable while the exit recovery form is open. */
+  .wb-exited-recovery {
+    max-height: 32vh;
+    overflow-y: auto;
+  }
   .wb-history-conversation {
     padding-top: 12px;
     padding-bottom: 12px;
