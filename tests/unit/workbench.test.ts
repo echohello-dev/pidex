@@ -71,7 +71,7 @@ describe('workspace inspection and preview', () => {
     await git(root, ['merge', '--abort']);
     expect((await inspectWorkspace(root)).conflicts).toEqual([]);
     expect((await inspectWorkspace(nested)).gitOperation).toBeUndefined();
-  }, 15_000);
+  });
 
   it.each(['--merge', '--apply'])('detects a %s rebase in a linked worktree and nested root, then clears it on completion', async (backend) => {
     const root = await fixture();
@@ -104,7 +104,7 @@ describe('workspace inspection and preview', () => {
     });
     expect((await inspectWorkspace(nested)).gitOperation).toBeUndefined();
     expect((await inspectWorkspace(root)).headCommit?.subject).toBe('Main change');
-  }, 30_000);
+  });
 
   it.each([
     { operation: 'cherry-pick', sequence: false },
@@ -163,7 +163,7 @@ describe('workspace inspection and preview', () => {
     }
     expect((await inspectWorkspace(nested)).gitOperation).toBeUndefined();
     expect((await inspectWorkspace(root)).gitOperation).toBeUndefined();
-  }, 30_000);
+  });
 
   it('keeps rebase precedence when it stops while applying a commit', async () => {
     const root = await fixture();
